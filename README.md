@@ -40,7 +40,10 @@ paplay out.wav
 4. Writes `~/.config/speech-dispatcher/speechd.conf` and `modules/piper-generic.conf`, which
    add the `piper` module and make it the default. Existing files are saved as `*.bak`. SteamOS's `/etc` isn't touched.
 5. Installs the Mumble Flatpak if it's missing.
-6. Restarts speech-dispatcher through systemd and speaks a test sentence.
+6. **Autostart at login (no `.bashrc` needed):** enables `~/.config/systemd/user/piper-tts-box.service`,
+   which runs `podman start tts` when you log in, and makes sure `speech-dispatcher.socket` is enabled
+   (speech-dispatcher then starts automatically when Mumble connects).
+7. Restarts speech-dispatcher through systemd and speaks a test sentence.
 
 Running Piper inside the box keeps it isolated from SteamOS: a SteamOS Python update can't break it.
 If an Arch update in the box ever breaks the venv, re-run `install.sh` and it rebuilds it.
@@ -60,5 +63,4 @@ If an Arch update in the box ever breaks the venv, re-run `install.sh` and it re
   systemctl --user restart speech-dispatcher.socket speech-dispatcher.service
   ```
 - Mumble only connects to speech-dispatcher at startup. Restart Mumble after restarting speech-dispatcher.
-- After a reboot, the first message may be a few seconds late while the distrobox starts.
 - Quick checks: `piper-say "hello"`, `spd-say "hello"`, `spd-say -O` (engines), `spd-say -o piper -L` (voices).

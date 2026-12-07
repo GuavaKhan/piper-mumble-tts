@@ -142,9 +142,33 @@ else
     flatpak install --user -y flathub info.mumble.Mumble
 fi
 
-# ---- 7. (re)start speech-dispatcher via systemd. Never pkill it! ----
+# ---- 7. start at login: distrobox via our own unit; speech-dispatcher via its socket ----
+step "Autostart at login"
+UNIT_DIR="$HOME/.config/systemd/user"
+mkdir -p "$UNIT_DIR"
+cat > "$UNIT_DIR/piper-tts-box.service" <<EOF
+# Written by piper-mumble-tts/install.sh
+# Starts the '$BOX' distrobox at login so the first spoken message isn't delayed.
+[Unit]
+Description=Start distrobox '$BOX' for Piper TTS
+After=default.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=$(command -v podman) start $BOX
+
+[Install]
+WantedBy=default.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now piper-tts-box.service
+systemctl --user enable speech-dispatcher.socket
+echo "    piper-tts-box.service: $(systemctl --user is-enabled piper-tts-box.service)"
+echo "    speech-dispatcher.socket: $(systemctl --user is-enabled speech-dispatcher.socket)"
+
+# ---- 8. (re)start speech-dispatcher via systemd. Never pkill it! ----
 step "Restarting speech-dispatcher"
-systemctl --user enable speech-dispatcher.socket >/dev/null 2>&1 || true
 systemctl --user restart speech-dispatcher.socket
 systemctl --user restart speech-dispatcher.service
 
