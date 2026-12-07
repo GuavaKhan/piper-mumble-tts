@@ -18,6 +18,7 @@ set -euo pipefail
 BOX="${PIPER_BOX:-tts}"
 BOX_IMAGE="${PIPER_BOX_IMAGE:-docker.io/library/archlinux:latest}"
 SPEAKER="${PIPER_SPEAKER:-10}"
+LEAD_MS="${PIPER_LEAD_MS:-300}"   # silence before speech, so its start isn't clipped
 VOICE="en_US-libritts_r-medium"
 VOICE_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/libritts_r/medium"
 VOICE_SHA256="10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195"
@@ -36,7 +37,7 @@ if [ -e /run/.containerenv ] || [ -e /.dockerenv ]; then
     echo "Inside a container; re-running on the host..."
     exec distrobox-host-exec bash "$(realpath "$0")" "$@"
 fi
-for c in distrobox podman flatpak curl sha256sum systemctl paplay; do
+for c in distrobox podman flatpak curl sha256sum systemctl paplay python3; do
     command -v "$c" >/dev/null || die "'$c' not found. SteamOS 3.5+ includes it."
 done
 
@@ -87,12 +88,25 @@ cat > "$SAY" <<EOF
 BOX="\${PIPER_BOX:-$BOX}"
 VOICE="\${PIPER_VOICE:-$VOICE_DIR/$VOICE.onnx}"
 SPEAKER="\${PIPER_SPEAKER:-$SPEAKER}"
+LEAD_MS="\${PIPER_LEAD_MS:-$LEAD_MS}"
 mkdir -p "\$HOME/.cache/piper-say"
 f=\$(mktemp "\$HOME/.cache/piper-say/XXXXXX.wav") || exit 1
 trap 'rm -f "\$f"' EXIT
 if [ \$# -gt 0 ]; then printf '%s' "\$*"; else cat; fi |
-    distrobox enter -T "\$BOX" -- "$VENV/bin/piper" -m "\$VOICE" -s "\$SPEAKER" -f "\$f" >/dev/null 2>&1 &&
-    paplay "\$f"
+    distrobox enter -T "\$BOX" -- "$VENV/bin/piper" -m "\$VOICE" -s "\$SPEAKER" -f "\$f" >/dev/null 2>&1 || exit 1
+# The audio device can swallow the start of a new stream, so lead with silence.
+python3 -I - "\$f" "\$LEAD_MS" <<'PY'
+import sys, wave
+path, ms = sys.argv[1], int(sys.argv[2])
+with wave.open(path, "rb") as w:
+    params = w.getparams()
+    audio = w.readframes(params.nframes)
+pad = bytes(params.framerate * ms // 1000 * params.nchannels * params.sampwidth)
+with wave.open(path, "wb") as w:
+    w.setparams(params)
+    w.writeframes(pad + audio)
+PY
+paplay "\$f"
 EOF
 chmod +x "$SAY"
 
