@@ -1,40 +1,64 @@
-# Piper TTS for Mumble (Steam Deck / SteamOS)
+# Piper TTS for Mumble on SteamOS
 
-Makes Mumble's text-to-speech use a natural-sounding [Piper](https://github.com/OHF-Voice/piper1-gpl) neural voice instead of eSpeak's robotic one.
-Piper is added to speech-dispatcher as a voice engine and set as the default. The Mumble Flatpak then uses it automatically.
+Makes Mumble's text-to-speech use a natural-sounding [Piper](https://github.com/OHF-Voice/piper1-gpl) neural voice instead of eSpeak.
+It's set up with one script on SteamOS, using an Arch Linux **distrobox** for Python and Piper.
 
-## Recreate
+## Install
+
+On the SteamOS host (Desktop Mode → Konsole):
 
 ```bash
-git clone <this-repo-url> ~/piper-mumble-tts   # or download the ZIP from GitHub and unpack it
+gh repo clone GuavaKhan/piper-mumble-tts ~/piper-mumble-tts   # or download install.sh from GitHub
 bash ~/piper-mumble-tts/install.sh
 ```
 
-Then **fully quit Mumble** (tray icon → Quit), start it again, and check that
-Settings → Messages has *Text-To-Speech* ticked for the message types you want.
+Then **fully quit Mumble** (tray icon → Quit) and start it again. In Settings → Messages,
+tick *Text-To-Speech* for the messages you want read aloud.
 
-The script:
-1. Installs `piper-tts` with `pip --user` (provides `~/.local/bin/piper`).
+`install.sh` is the only file you need. It's self-contained, safe to re-run, and if you
+start it inside a distrobox it moves itself to the host.
+
+## What it sets up
+
+```
+SteamOS host                                   distrobox "tts" (archlinux:latest)
+──────────────                                 ──────────────────────────────────
+Mumble (Flatpak)                               python + venv
+  │ speechd.sock                                 ~/.local/share/piper-tts/venv
+speech-dispatcher (ships with SteamOS)                    │
+  │ module "piper" (sd_generic)                           │
+~/.local/bin/piper-say ── distrobox enter ──────►  piper -m voice.onnx -s 10 -f out.wav
+  │
+paplay out.wav
+```
+
+1. Creates the `tts` distrobox if it's missing, installs `python`, and installs `piper-tts` into a venv.
+   SteamOS has no pip and its `/usr` is read-only, which is why Piper lives in the box.
 2. Downloads the `en_US-libritts_r-medium` voice (~78 MB) to `~/piper-voices/` from
-   the official [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) repo and checks its SHA-256 checksum.
-3. Copies `config/speech-dispatcher/` into `~/.config/speech-dispatcher/` (it backs up any existing files as `*.bak`).
-4. Restarts speech-dispatcher through systemd and plays a test sentence.
+   [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) and checks its SHA-256.
+3. Writes `~/.local/bin/piper-say`, a host command that runs Piper in the box and plays the result.
+4. Writes `~/.config/speech-dispatcher/speechd.conf` and `modules/piper-generic.conf`, which
+   add the `piper` module and make it the default. Existing files are saved as `*.bak`. SteamOS's `/etc` isn't touched.
+5. Installs the Mumble Flatpak if it's missing.
+6. Restarts speech-dispatcher through systemd and speaks a test sentence.
 
-## Files
+Running Piper inside the box keeps it isolated from SteamOS: a SteamOS Python update can't break it.
+If an Arch update in the box ever breaks the venv, re-run `install.sh` and it rebuilds it.
 
-| File | Purpose |
-|---|---|
-| `config/speech-dispatcher/speechd.conf` | Adds the `piper` module and sets `DefaultModule piper` |
-| `config/speech-dispatcher/modules/piper-generic.conf` | Runs `piper` to make a WAV file, plays it with `paplay`. `-s 10` picks the speaker |
+## Customising
 
-## Tips and gotchas
+- **Speaker:** the LibriTTS model has many speakers. Try one with `PIPER_SPEAKER=42 piper-say "test"`,
+  then make it permanent with `PIPER_SPEAKER=42 bash install.sh`.
+- Other settings: `PIPER_BOX` (container name, default `tts`) and `PIPER_BOX_IMAGE`.
 
-- **Change the voice or speaker:** edit `-s 10` (the LibriTTS model has many speakers) or the `-m` model path in `piper-generic.conf`. Then reload as described below.
-- **Reload after config changes:** always use
+## Gotchas
+
+- **Never `pkill speech-dispatcher`.** The next `spd-say` would start a temporary copy that takes over
+  the systemd socket and exits when idle. `spd-say` keeps working because it can start its own copy, but
+  Flatpak Mumble can't, so its TTS goes silent. Restart it like this instead:
   ```bash
   systemctl --user restart speech-dispatcher.socket speech-dispatcher.service
   ```
-  and then restart Mumble. **Don't `pkill speech-dispatcher`:** the next `spd-say` would start a temporary copy that takes over the systemd socket and exits when idle.
-  `spd-say` still works because it can start its own copy, but Mumble in its Flatpak sandbox can't, so its text-to-speech goes silent.
-- Mumble only connects to speech-dispatcher when it starts, so restart Mumble after restarting speech-dispatcher.
-- Quick tests: `spd-say "hello"`, `spd-say -O` (lists engines), `spd-say -o piper -L` (lists voices).
+- Mumble only connects to speech-dispatcher at startup. Restart Mumble after restarting speech-dispatcher.
+- After a reboot, the first message may be a few seconds late while the distrobox starts.
+- Quick checks: `piper-say "hello"`, `spd-say "hello"`, `spd-say -O` (engines), `spd-say -o piper -L` (voices).
