@@ -8,8 +8,8 @@ It's set up with one script on SteamOS, using an Arch Linux **distrobox** for Py
 On the SteamOS host (Desktop Mode → Konsole):
 
 ```bash
-gh repo clone GuavaKhan/piper-mumble-tts ~/piper-mumble-tts   # or download install.sh from GitHub
-bash ~/piper-mumble-tts/install.sh
+gh repo clone GuavaKhan/piper-mumble-tts ~/projects/piper-mumble-tts   # or download install.sh from GitHub
+bash ~/projects/piper-mumble-tts/install.sh
 ```
 
 Then **fully quit Mumble** (tray icon → Quit) and start it again. In Settings → Messages,
