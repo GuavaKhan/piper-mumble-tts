@@ -54,7 +54,7 @@ inbox true
 # ---- 2. Python + Piper inside the box ----
 step "Piper (Python venv inside '$BOX')"
 inbox sudo pacman -Syu --needed --noconfirm python
-if ! inbox "$VENV/bin/python" -c 'import piper' 2>/dev/null; then
+if ! inbox "$VENV/bin/piper" --help >/dev/null 2>&1; then
     echo "    creating venv at $VENV"
     rm -rf "$VENV"
     inbox python -m venv "$VENV"
