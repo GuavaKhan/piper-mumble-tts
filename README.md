@@ -52,9 +52,9 @@ If an Arch update in the box ever breaks the venv, re-run `install.sh` and it re
 
 - **Speaker:** the LibriTTS model has many speakers. Try one with `PIPER_SPEAKER=42 piper-say "test"`,
   then make it permanent with `PIPER_SPEAKER=42 bash install.sh`.
-- **First syllable clipped?** `piper-say` adds 50 ms of silence before speech, because some audio devices
-  drop the start of a new stream. Try a longer lead with `PIPER_LEAD_MS=150 piper-say "test"`,
-  then make it permanent with `PIPER_LEAD_MS=150 bash install.sh`.
+- **First syllable clipped?** `piper-say` adds 100 ms of silence before speech, because some audio devices
+  drop the start of a new stream. Try a longer lead with `PIPER_LEAD_MS=200 piper-say "test"`,
+  then make it permanent with `PIPER_LEAD_MS=200 bash install.sh`.
 - Other settings: `PIPER_BOX` (container name, default `tts`) and `PIPER_BOX_IMAGE`.
 
 ## Gotchas

@@ -18,7 +18,7 @@ set -euo pipefail
 BOX="${PIPER_BOX:-tts}"
 BOX_IMAGE="${PIPER_BOX_IMAGE:-docker.io/library/archlinux:latest}"
 SPEAKER="${PIPER_SPEAKER:-10}"
-LEAD_MS="${PIPER_LEAD_MS:-50}"   # silence before speech, so its start isn't clipped
+LEAD_MS="${PIPER_LEAD_MS:-100}"   # silence before speech, so its start isn't clipped
 VOICE="en_US-libritts_r-medium"
 VOICE_URL="https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/libritts_r/medium"
 VOICE_SHA256="10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195"
