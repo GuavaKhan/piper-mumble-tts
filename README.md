@@ -64,3 +64,6 @@ If an Arch update in the box ever breaks the venv, re-run `install.sh` and it re
   ```
 - Mumble only connects to speech-dispatcher at startup. Restart Mumble after restarting speech-dispatcher.
 - Quick checks: `piper-say "hello"`, `spd-say "hello"`, `spd-say -O` (engines), `spd-say -o piper -L` (voices).
+
+## Resources
+https://piperhub.org/
