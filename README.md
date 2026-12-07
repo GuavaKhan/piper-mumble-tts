@@ -65,5 +65,19 @@ If an Arch update in the box ever breaks the venv, re-run `install.sh` and it re
 - Mumble only connects to speech-dispatcher at startup. Restart Mumble after restarting speech-dispatcher.
 - Quick checks: `piper-say "hello"`, `spd-say "hello"`, `spd-say -O` (engines), `spd-say -o piper -L` (voices).
 
+## Use at your own risk
+
+`install.sh` creates a distrobox container, installs packages inside it, and writes to
+`~/.config/speech-dispatcher/` (existing files are saved as `*.bak`) and `~/.config/systemd/user/`.
+Read the script before running it. It was written and tested on a Steam Deck running SteamOS.
+
+## Credits and licences
+
+- This repository's scripts are under the [MIT licence](LICENSE).
+- [Piper](https://github.com/OHF-Voice/piper1-gpl) is GPL-licensed. It is installed from PyPI at install
+  time and isn't included in this repository.
+- The `en_US-libritts_r-medium` voice comes from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices)
+  and is trained on [LibriTTS-R](https://www.openslr.org/141/) (CC BY 4.0). It is downloaded at install time.
+
 ## Resources
 https://piperhub.org/
